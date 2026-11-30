@@ -21,10 +21,28 @@ training set (sequence-identity split).
 
 ## Get the data
 
-**Easy way:** unzip the shared file `processed_<date>.zip` in the project folder.
-The files land in `data/processed/`. To get the embeddings, run `python scripts/01_download.py`.
+You do **not** need to rebuild the data. Do this once:
 
-**Full rebuild:** run the steps below. It takes about 10 minutes on a laptop.
+1. **Labels and splits:** go to the
+   [Releases page](https://github.com/ezekwyan/ADL-Project-AS26/releases) and download
+   `processed_<date>.zip` from the newest `data-...` release.
+2. **Unzip it into the project folder itself** (the folder with `config.yaml`).
+   The zip already contains the path `data/processed/`.
+   Careful on Windows: "Extract All" suggests a new folder named after the zip. Remove that part
+   of the path, otherwise the files end up in `processed_<date>/data/processed/`.
+3. **Embeddings and raw files:** run `python scripts/01_download.py`.
+   It downloads about 150 MB into `data/raw/` (a few minutes). The embeddings are
+   `data/raw/prott5_per_protein.h5`.
+4. **Check** that it works:
+   ```bash
+   python -c "from src.load import load_split; d = load_split('random_s1'); print(len(d['train']['acc']), 'training proteins')"
+   ```
+   This should print about 6,000 training proteins.
+
+When the data changes, there will be a new release with a new date. Use the newest one.
+
+**Full rebuild** (only Person 1, or if you change `config.yaml`): run the steps below.
+It takes about 10 minutes on a laptop and needs MMseqs2 and DIAMOND.
 
 | Step | Script | What it does |
 |---|---|---|
@@ -46,6 +64,16 @@ Y_train     = d["train"]["Y"]                # 0/1 matrix, proteins x GO terms
 Y_test      = d["test"]["Y"]
 mask_test   = d["test"]["mask"]              # 1 = count this pair in the evaluation
 bins_test   = d["test"]["bin"]               # identity of the closest training protein
+```
+
+Embeddings are stored by UniProt accession:
+
+```python
+import h5py
+import numpy as np
+
+with h5py.File("data/raw/prott5_per_protein.h5", "r") as h5:
+    X_train = np.stack([h5[a][:] for a in d["train"]["acc"]])   # shape: proteins x 1024
 ```
 
 ## Team

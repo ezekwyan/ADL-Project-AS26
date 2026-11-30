@@ -1,0 +1,13 @@
+# Makes "from src.load import load_split" work from any folder (e.g. notebooks/).
+# Install once with:  pip install -e .
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "adl-go-calibration"
+version = "0.1.0"
+requires-python = ">=3.11"
+
+[tool.setuptools]
+packages = ["src"]

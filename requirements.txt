@@ -1,12 +1,13 @@
-numpy
-scipy
-pandas
-scikit-learn
-h5py
+# Tested with Python 3.12 on 2026-11-30. Needs Python 3.11 or newer.
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.1.1
+scikit-learn==1.9.1
+h5py==3.16.0
 matplotlib
-pyyaml
+pyyaml==6.0.4
 tqdm
 biopython
 jupyter
-# torch (CPU is enough; frozen embeddings):
+# torch (CPU is enough, we use frozen embeddings):
 #   pip install torch --index-url https://download.pytorch.org/whl/cpu

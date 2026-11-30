@@ -7,11 +7,15 @@ training set (sequence-identity split).
 
 ## Setup
 
-1. Make a Python environment. Keep it outside OneDrive, otherwise OneDrive syncs thousands of files.
+1. Make a Python environment (Python 3.11 or newer). Keep it outside OneDrive, otherwise
+   OneDrive syncs thousands of files. Run this in the project folder:
    ```bash
    python -m venv C:/Users/<you>/.venvs/adl-go
-   C:/Users/<you>/.venvs/adl-go/Scripts/python -m pip install -r requirements.txt
+   C:/Users/<you>/.venvs/adl-go/Scripts/activate        # Mac/Linux: source <path>/bin/activate
+   pip install -r requirements.txt
+   pip install -e .        # makes "from src.load import ..." work from any folder, e.g. notebooks/
    ```
+   In VS Code, pick this environment as the Python interpreter (also for notebooks).
 2. Only needed if you want to rebuild the splits yourself (step 3):
    - MMseqs2: https://mmseqs.com/latest/mmseqs-win64.zip (Windows) or `conda install -c bioconda mmseqs2`
    - DIAMOND: https://github.com/bbuchfink/diamond/releases

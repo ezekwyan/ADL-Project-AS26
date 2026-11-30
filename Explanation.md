@@ -21,11 +21,20 @@ For Person 2 (models) and Person 3 (calibration, metrics). Details are in [DATA.
 
 ## 2. Where to find what
 
+**Getting the data (once):**
+1. Download `processed_<date>.zip` from the newest `data-...` release on the
+   [Releases page](https://github.com/ezekwyan/ADL-Project-AS26/releases).
+2. Unzip it into the project folder itself (the folder with `config.yaml`). The files then land in
+   `data/processed/`. On Windows, "Extract All" adds an extra folder: remove it from the path.
+3. Run `python scripts/01_download.py` to get the embeddings (about 150 MB into `data/raw/`).
+
+The full steps and a quick check are in the [README](README.md#get-the-data).
+
 | You need | Where |
 |---|---|
 | Labels, splits, masks, identity bins in one call | `src/load.py` → `load_split(split, aspect)` |
-| Embeddings | `data/raw/prott5_per_protein.h5` (key = UniProt accession). Get it with `python scripts/01_download.py`. |
-| All processed data | Unzip `processed_<date>.zip` in the project folder → `data/processed/` |
+| Embeddings | `data/raw/prott5_per_protein.h5` (key = UniProt accession, 1024 numbers per protein). Code example in the README. |
+| All processed data | `data/processed/` (from the release zip) |
 | Positives per GO term in each split part | `data/processed/term_counts_F.tsv`, `term_counts_P.tsv` |
 | Closest training protein (also for the DIAMOND baseline) | `data/processed/nearest.tsv` (column `nearest_train`); all hits in `hits.tsv` |
 | Versions and checksums of the downloads | `data/processed/manifest.json` |

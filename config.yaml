@@ -1,0 +1,47 @@
+# Settings for the data pipeline (download, GO labels, splits).
+# Change values here, not in the code.
+
+paths:
+  raw: data/raw              # downloaded files (not in git)
+  processed: data/processed  # labels and splits (not in git, shared as a zip)
+  share: data/share          # zip files for the team
+
+# External tools. Leave as "mmseqs" / "diamond" if they are on your PATH.
+# Otherwise set the environment variables ADL_MMSEQS and ADL_DIAMOND to the full path.
+tools:
+  mmseqs: mmseqs
+  diamond: diamond
+
+download:
+  fasta_url: "https://rest.uniprot.org/uniprotkb/stream?query=proteome:UP000005640+AND+reviewed:true&format=fasta"
+  embeddings_url: "https://ftp.uniprot.org/pub/databases/uniprot/current_release/knowledgebase/embeddings/UP000005640_9606/per-protein.h5"
+  goa_current_url: "https://ftp.ebi.ac.uk/pub/databases/GO/goa/HUMAN/goa_human.gaf.gz"
+  # Time split: old release 226 from 2024-12-21 (about two years ago)
+  goa_old_url: "https://ftp.ebi.ac.uk/pub/databases/GO/goa/old/HUMAN/goa_human.gaf.226.gz"
+  go_current_url: "https://purl.obolibrary.org/obo/go/go-basic.obo"
+  # The GO release named in the old GAF header (2024-12-15) is not archived.
+  # The closest earlier archive folder is 2024-11-03 (the file inside says data-version 2024-10-27).
+  go_old_url: "https://release.geneontology.org/2024-11-03/ontology/go-basic.obo"
+
+labels:
+  # CAFA evidence codes (experimental + TAS + IC), as in the team README
+  evidence_codes: [EXP, IDA, IPI, IMP, IGI, IEP, TAS, IC]
+  aspects: [F, P]            # F = Molecular Function, P = Biological Process
+  drop_terms: [GO:0005515]   # "protein binding": mostly from IPI, says little about function
+  drop_roots: true           # root terms are positive for every protein
+  min_positives: 50          # keep GO terms with >= 50 positive proteins (current release)
+  # A protein is only used if it has an embedding in every file listed here.
+  # Person 2: add the STRING ProtT5 file (and later ESM-2) here once it is downloaded.
+  embedding_files: [prott5_per_protein.h5]
+
+splits:
+  seeds: [1, 2, 3]           # random and identity splits are made once per seed
+  fractions: {train: 0.70, cal: 0.15, test: 0.15}
+  cluster_min_seq_id: 0.3    # MMseqs2 clustering for the identity split
+  cluster_coverage: 0.8
+  # Leakage filter (identity split): drop cal/test proteins that still have a training
+  # hit with >= 30% identity over >= 80% of both sequences.
+  leak_min_identity: 0.3
+  leak_min_coverage: 0.8
+  identity_bins: [0.5, 0.3]  # bins: >50%, 30-50%, <30%, no hit
+  bin_min_coverage: 0.5      # second identity measure: best hit covering >= 50% of the query

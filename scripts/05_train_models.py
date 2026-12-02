@@ -135,7 +135,8 @@ def eval_parts(d):
 
 
 def save(path, d, scores):
-    extra = {"terms": d["terms"].go_id.to_numpy(), "n_train_pos": d["train"]["Y"].sum(0)}
+    # plain str arrays, so np.load works without allow_pickle
+    extra = {"terms": d["terms"].go_id.to_numpy().astype(str), "n_train_pos": d["train"]["Y"].sum(0)}
     for p in eval_parts(d):
         for k in ("Y", "mask", "acc", "identity", "bin", "identity_cov", "bin_cov"):
             v = d[p][k]

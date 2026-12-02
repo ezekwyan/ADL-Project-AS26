@@ -11,7 +11,8 @@ import numpy as np
 
 from src.common import load_config
 
-EMBEDDING_FILES = {"prott5": "prott5_per_protein.h5"}
+EMBEDDING_FILES = {"prott5": "prott5_per_protein.h5",   # 1024 numbers, from UniProt
+                   "esm2": "esm2_per_protein.h5"}       # 1280 numbers, scripts/06_esm2_embeddings.py
 
 
 @lru_cache(maxsize=None)

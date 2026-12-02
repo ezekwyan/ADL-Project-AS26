@@ -34,6 +34,9 @@ ESM-2 embeddings are computed on the ZHAW cluster with `scripts/06_esm2_embeddin
 - **MLP settings**, chosen on an 80/20 split of the `random_s1` training set (mean AUPR on the 20%):
   hidden 512 or 1,024 × dropout 0.2 or 0.5 × weight decay 0 or 1e-4. All 8 lie between 0.533 and 0.548;
   the best is **hidden 1,024, dropout 0.2, weight decay 0**. Adam, learning rate 0.001, batch 128.
+- **ESM-2** (1,280 numbers per protein; mean over residues, overlapping windows for the 1,705 proteins
+  longer than 1,022 residues): tuned the same way, and the same settings won: C = 0.01
+  (CV AUPR 0.475), MLP hidden 1,024, dropout 0.2, weight decay 0 (AUPR 0.530).
 
 ## Output
 

@@ -196,3 +196,22 @@ def test_common_terms_removes_a_pure_term_mix_artefact():
     assert mixed["B"]["ece"] > 3 * mixed["A"]["ece"]
     assert fixed["A"]["n_terms"] == fixed["B"]["n_terms"] == 1
     assert abs(fixed["B"]["ece"] - fixed["A"]["ece"]) < 0.05
+
+
+# ---------- aleatoric / epistemic ----------
+def test_uncertainty_decomposition_is_exact_for_an_ensemble():
+    members = RNG.uniform(0, 1, (5, 300, 4))          # 5 members, 300 proteins, 4 terms
+    P, U = members.mean(0), members.std(0)
+    mask = np.ones((300, 4), np.int8)
+    mask[:10, 0] = 0
+    total, aleatoric, epistemic = M.uncertainty_decomposition(P, U, mask)
+    assert total.size == mask.sum()
+    assert np.allclose(aleatoric, (members * (1 - members)).mean(0)[mask.astype(bool)])
+    assert np.allclose(total, aleatoric + epistemic)
+    assert (epistemic >= 0).all() and (aleatoric >= 0).all()
+
+
+def test_identical_members_have_no_epistemic_part():
+    P = RNG.uniform(0, 1, (50, 3))
+    total, aleatoric, epistemic = M.uncertainty_decomposition(P, np.zeros_like(P), np.ones_like(P))
+    assert np.allclose(epistemic, 0) and np.allclose(aleatoric, total)

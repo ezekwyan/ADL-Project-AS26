@@ -10,7 +10,7 @@
 
 Usage
   python scripts/09_figures.py                  # reads results/*_F.csv
-  python scripts/09_figures.py --suffix _boot   # reads results/*_F_boot.csv
+  python scripts/09_figures.py --suffix _cov    # reads results/*_F_cov.csv
 """
 import argparse
 import sys
@@ -30,6 +30,7 @@ CAL = "platt"          # the calibrator the figures report
 CONF_MODEL = "logreg"  # F5/F6 show one model: set sizes differ by a factor of four between
                        # models, so a line averaged over them would describe nothing
 XF = np.arange(3)      # the three split families on the x axis
+TAG = ""               # file-name tag of the run: "" for MF, "_P" for BP, "_cov" ... (set in main)
 
 
 def families(df):
@@ -82,7 +83,7 @@ def f1_accuracy(met, out):
     family_axis(ax, "Fmax")
     ax.set_ylim(0, 0.72)
     S.labels_right(ax, XF[-1], ends, dx=0.12)
-    S.save(fig, out / "F1_fmax.pdf")
+    S.save(fig, out / f"F1_fmax{TAG}.pdf")
 
 
 def pick(met, *names):
@@ -107,7 +108,7 @@ def f2_calibration(met, out):
     if name != "ece_common":
         ax.text(0, ax.get_ylim()[1] * .98, f"nicht kontrolliert ({name})", fontsize=7,
                 color=S.ACCENT)
-    S.save(fig, out / "F2_ece.pdf")
+    S.save(fig, out / f"F2_ece{TAG}.pdf")
 
 
 def f3_direction(met, out):
@@ -124,7 +125,7 @@ def f3_direction(met, out):
     S.labels_right(ax, XF[-1], ends, dx=0.12)
     ax.text(-0.25, y * .92, "überkonfident", fontsize=7.5, color=S.ACCENT, va="top")
     ax.text(-0.25, -y * .995, "unterkonfident", fontsize=7.5, color=S.ACCENT, va="bottom")
-    S.save(fig, out / "F3_overconfidence.pdf")
+    S.save(fig, out / f"F3_overconfidence{TAG}.pdf")
 
 
 # ---------------------------------------------------------------- F4
@@ -153,9 +154,11 @@ def f4_identity(met, out):
     axes[0].set_ylabel("ECE (gleiches n, gleiche Terme)" if name == "ece_eqn_common"
                        else "ECE (gleiches n)")
     axes[1].set_xlabel("Identität zum nächsten Trainingsprotein")
-    fig.suptitle("F4 · Der Abstand zum Training zählt im Zufallssplit, kaum unter echter Verschiebung",
+    # the claim in the title is the MF main run's; other runs (BP, bin_cov) get a plain title
+    fig.suptitle("F4 · Der Abstand zum Training zählt im Zufallssplit, kaum unter echter Verschiebung"
+                 if TAG == "" else "F4 · Kalibrierungsfehler nach Identität zum Training",
                  x=0.013, ha="left", fontweight="bold", fontsize=9)
-    S.save(fig, out / "F4_identity_bins.pdf")
+    S.save(fig, out / f"F4_identity_bins{TAG}.pdf")
 
 
 # ---------------------------------------------------------------- F5, F6
@@ -200,7 +203,7 @@ def _conf_panels(conf, value, title, ylabel, out, name, target=None, ylim=None, 
     fig.suptitle(title, x=0.013, ha="left", fontweight="bold", fontsize=9)
     fig.text(0.013, -0.02, f"{S.MODEL_LABEL[CONF_MODEL]}, ein Ring je Wiederholung des Tests",
              fontsize=7.5, color=S.SOFT, ha="left")
-    S.save(fig, out / name)
+    S.save(fig, out / name.replace(".pdf", f"{TAG}.pdf"))
 
 
 def f5_coverage(conf, out, alpha):
@@ -243,9 +246,10 @@ def f7_risk_coverage(rc, out):
     S.labels_right(axes[-1], 1.0, ends, dx=0.04)
     axes[0].set_ylabel("mittlerer Fehler (1 − F1) der behaltenen Proteine")
     axes[1].set_xlabel("Anteil behaltener Proteine")
-    fig.suptitle("F7 · Beim Verzicht trägt die eigene Konfidenz am weitesten",
+    fig.suptitle("F7 · Beim Verzicht trägt die eigene Konfidenz am weitesten"
+                 if TAG == "" else "F7 · Fehler der behaltenen Proteine, je Signal zum Verzichten",
                  x=0.013, ha="left", fontweight="bold", fontsize=9)
-    S.save(fig, out / "F7_risk_coverage.pdf")
+    S.save(fig, out / f"F7_risk_coverage{TAG}.pdf")
 
 
 def main():
@@ -253,6 +257,8 @@ def main():
     ap.add_argument("--aspect", default="F")
     ap.add_argument("--suffix", default="", help="read results/<name>_<aspect><suffix>.csv")
     args = ap.parse_args()
+    global TAG
+    TAG = ("" if args.aspect == "F" else f"_{args.aspect}") + args.suffix
     cfg = load_config()
     res = cfg["paths"]["results"]
     out = res / "figures"

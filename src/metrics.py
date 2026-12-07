@@ -265,3 +265,22 @@ def calibration_at_n(P, Y, mask, n_use, n_draws=30, min_pos=30, n_bins=10, seed=
     return {"ece": f(ece, np.mean), "ece_sd": f(ece, np.std),
             "overconf": f(over, np.mean), "overconf_sd": f(over, np.std),
             "n_used": n_use, "n_total": len(P), "n_draws": draws}
+
+
+def uncertainty_decomposition(P, U, mask):
+    """Split an ensemble's predictive variance into an aleatoric and an epistemic part.
+
+    For a 0/1 label and ensemble members with probabilities p_1..p_k, the law of total
+    variance gives, per (protein, term) pair:
+
+        p(1 - p)          =  mean_i p_i(1 - p_i)   +   var_i p_i
+        total variance       aleatoric part            epistemic part (members disagree)
+
+    `P` is the members' mean and `U` their standard deviation (numpy's default, ddof=0, which
+    is what `ens5` stores), so the split is exact and needs no member probabilities.
+    Returns the three parts as arrays of the counted pairs.
+    """
+    m = mask.astype(bool)
+    total = (P * (1 - P))[m]
+    epistemic = (U ** 2)[m]
+    return total, total - epistemic, epistemic

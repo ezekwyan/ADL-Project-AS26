@@ -1,19 +1,36 @@
 # Evaluation (Person 3): calibration, conformal prediction, metrics and figures
 
 Takes the model scores from [MODELS.md](MODELS.md) and answers H1 to H4. The data and the splits
-are described in [DATA.md](DATA.md). Numbers below are aspect F (Molecular Function), from
-`results/metrics_F.csv` and `results/conformal_F.csv`; "random" and "identity" are means over the
+are described in [DATA.md](DATA.md). The scores are Person 2's prediction files
+(`predictions_MF_2026-12-03.zip`, `predictions_BP_2026-12-03.zip`, unpacked into
+`results/predictions/`). Numbers in the main sections are aspect F (Molecular Function) with the
+ProtT5 models, from `results/metrics_F.csv` and `results/conformal_F.csv`; ESM-2 and aspect P
+(Biological Process) have their own sections below. "random" and "identity" are means over the
 three seeds of that split family.
 
 ## Run
 
 ```bash
-python scripts/08_calibrate_evaluate.py --boot                                # all 7 MF splits (about 60 min)
-python scripts/08_calibrate_evaluate.py --boot --measure bin_cov --suffix _cov   # robustness check
-python scripts/09_figures.py                                                  # F1 to F7 into results/figures/
+M="freq diamond logreg mlp ens5 logreg-esm2 mlp-esm2 ens5-esm2"
+python scripts/08_calibrate_evaluate.py --boot --models $M                    # MF, all 8 models
+python scripts/08_calibrate_evaluate.py --boot --models $M --measure bin_cov --suffix _cov   # robustness
+python scripts/08_calibrate_evaluate.py --boot --models $M --aspect P         # BP
+python scripts/09_figures.py [--aspect P] [--suffix _cov]                     # F1 to F7 into results/figures/
+python scripts/10_uncertainty.py [--aspect P] [--model ens5-esm2]             # aleatoric vs epistemic, F8
 ```
 
-`--splits identity_s1 --models logreg` narrows it down while developing. Tests: `pytest tests/`.
+(In zsh write `${=M}` instead of `$M`.) On a laptop MF takes about 1.5 h per run and BP five to six.
+On the ZHAW HPC every split x model is one array task, and all four runs finish in under an hour:
+
+```bash
+sbatch --array=0-55 --export=ALL,ASPECT=P hpc/evaluate.slurm          # then: python scripts/08_merge.py --aspect P
+sbatch --array=0-55 --export=ALL,ASPECT=P,MEASURE=bin_cov,SUFFIX=_cov hpc/evaluate.slurm   # 08_merge.py --aspect P --suffix _cov
+```
+
+The common n and the common terms are computed over all seven splits in every task, so the pieces
+are the same as one full run. `--splits identity_s1 --models logreg` narrows it down while
+developing. Tests: `pytest tests/`. The figures are tagged by run: `F1_fmax.pdf` (MF),
+`F1_fmax_P.pdf` (BP), `F1_fmax_cov.pdf`, `F1_fmax_P_cov.pdf`.
 
 ## What is measured
 
@@ -68,8 +85,8 @@ score therefore comes from a calibrator fitted on the other four of five folds (
 calibrators are fitted on `cal_iid`, so cal is out of sample for them already. See "Corrections".
 
 **Excluded from the conformal tables:** cells where no positive threshold meets alpha on cal
-(`lambda = 0`, flagged `degenerate`; the set is every term and the FNR trivially 0 - 66 cells,
-63 of them `diamond` with `raw` scores), and the `freq` baseline, which gives every protein the same
+(`lambda = 0`, flagged `degenerate`; the set is every term and the FNR trivially 0 - 66 cells
+for the ProtT5 models, 63 of them `diamond` with `raw` scores; none with Platt), and the `freq` baseline, which gives every protein the same
 scores and therefore the same set, so its FNR moves in coarse steps and says nothing about coverage.
 
 **`bin` is the main identity measure, `bin_cov` the robustness check.** `bin_cov` requires the hit to
@@ -103,27 +120,27 @@ makes the slight underconfidence deeper (random, `logreg`: -0.003 with Platt, -0
 
 | Fmax | random | identity | time |
 |---|---|---|---|
-| `ens5` | 0.616 | 0.587 | 0.346 |
+| `ens5` | 0.618 | 0.587 | 0.347 |
 | `logreg` | 0.607 | 0.574 | 0.346 |
-| `mlp` | 0.608 | 0.573 | 0.339 |
+| `mlp` | 0.608 | 0.573 | 0.340 |
 | `diamond` | 0.565 | 0.482 | 0.325 |
 | `freq` | 0.264 | 0.268 | 0.110 |
 
 The frequency baseline falls with the rest, so the splits are genuinely harder, not merely different.
-Macro-AUPR orders them the same way (`ens5` 0.519 / 0.474 / 0.431).
+Macro-AUPR orders them the same way (`ens5` 0.520 / 0.474 / 0.431).
 
 **H2 - calibration degrades under time shift, and turns overconfident. Identity shift: no clear effect.**
 
-`ece_common`, raw scores, n = 653, 33 terms; within-split SD 0.0011 to 0.0019, seed-to-seed SD 0.0004
-to 0.0015:
+`ece_common`, raw scores, n = 653, 33 terms; within-split SD 0.0011 to 0.0019, seed-to-seed SD 0.0002
+to 0.0014:
 
 | | random | identity | time | overconf, time |
 |---|---|---|---|---|
-| `ens5` | 0.0179 | 0.0189 | 0.0417 | +0.0179 |
+| `ens5` | 0.0183 | 0.0190 | 0.0417 | +0.0179 |
 | `logreg` | 0.0195 | 0.0207 | 0.0404 | +0.0169 |
-| `mlp` | 0.0207 | 0.0216 | 0.0415 | +0.0156 |
-| `diamond` | 0.0657 | 0.0735 | 0.0480 | -0.0372 |
-| `freq` | 0.0262 | 0.0281 | 0.0514 | +0.0279 |
+| `mlp` | 0.0208 | 0.0217 | 0.0415 | +0.0157 |
+| `diamond` | 0.0657 | 0.0736 | 0.0481 | -0.0372 |
+| `freq` | 0.0263 | 0.0278 | 0.0514 | +0.0279 |
 
 The time split doubles the ECE of every learned model, about 15 times the spread, and turns them
 overconfident. Under random and identity splits they are slightly *under*confident to the same degree
@@ -143,10 +160,10 @@ Without holding the terms fixed (`ece_atn`) the time effect looks larger (`logre
 
 | | random | identity | time |
 |---|---|---|---|
-| `logreg` | 0.034 / 0.035 / 0.041 / 0.043 | 0.048 / 0.047 / 0.045 / 0.052 | 0.070 / 0.084 / 0.096 / 0.085 |
-| `ens5` | 0.032 / 0.032 / 0.038 / 0.038 | 0.041 / 0.043 / 0.041 / 0.047 | 0.073 / 0.087 / 0.099 / 0.085 |
+| `logreg` | 0.034 / 0.035 / 0.041 / 0.043 | 0.048 / 0.047 / 0.045 / 0.052 | 0.070 / 0.084 / 0.096 / 0.084 |
+| `ens5` | 0.031 / 0.032 / 0.038 / 0.038 | 0.042 / 0.043 / 0.041 / 0.047 | 0.073 / 0.087 / 0.100 / 0.085 |
 | `diamond` | 0.058 / 0.072 / 0.089 / 0.098 | 0.091 / 0.101 / 0.095 / 0.121 | 0.068 / 0.073 / 0.088 / 0.089 |
-| `freq` | 0.051 / 0.050 / 0.057 / 0.050 | | |
+| `freq` | 0.052 / 0.050 / 0.059 / 0.050 | | |
 
 In the random split the ECE rises with distance for every model that looks at the protein, and not
 for `freq`, which does not - a built-in negative control. Under real shift the gradient largely goes:
@@ -163,7 +180,7 @@ repairs it on average, at no net cost.**
 
 *Transfer.* Fitting on the train-like `cal_iid` instead of `cal` changes the test ECE by less than
 7 % for the learned models, often in the better direction (`logreg` Platt 0.0123 vs 0.0114). `diamond`
-with Platt is the exception (+13 %). This was expected to fail and did not.
+with Platt is the exception (+11 %). This was expected to fail and did not.
 
 *The guarantee.* Conformal risk control on the FNR at alpha = 0.1, Platt scores, 7 splits x 4 models
 (`freq` and degenerate cells excluded). Mean FNR, and the share of cells whose FNR is significantly
@@ -172,15 +189,15 @@ above 0.1 (bootstrap lower bound > 0.1):
 | | one global threshold | one threshold per bin |
 |---|---|---|
 | `>50%` | 0.064 (0 %) | 0.097 (7 %) |
-| `30-50%` | 0.078 (0 %) | 0.094 (4 %) |
-| `<30%` | 0.101 (11 %) | 0.106 (14 %) |
+| `30-50%` | 0.078 (0 %) | 0.094 (0 %) |
+| `<30%` | 0.101 (11 %) | 0.106 (18 %) |
 | `no_hit` | **0.152 (96 %)** | **0.097 (11 %)** |
 
-Over all test proteins the global threshold is fine: median FNR 0.096, range 0.086 to 0.119. Inside
+Over all test proteins the global threshold is fine: median FNR 0.099, range 0.089 to 0.113. Inside
 the bins it is not - it over-covers the easy proteins and under-covers the ones without a relative,
 exactly where the guarantee would matter. Per-bin (Mondrian) calibration brings every bin to the
 target **on average**; that is what the guarantee promises, since it holds in expectation over
-calibration draws, not in every single cell. The remaining 4-14 % of cells above target are the
+calibration draws, not in every single cell. The remaining 0-18 % of cells above target are the
 expected spread of thresholds estimated from bins of 165 to 500 proteins, and they are not larger
 where the global threshold failed. `<30%` sits about half a point above target with either method
 (1.5 SE), which is where the global threshold happens to be right already. Isotonic scores give the
@@ -192,8 +209,113 @@ per-bin repair the same (0.098).
 | | `>50%` | `30-50%` | `<30%` | `no_hit` | all proteins |
 |---|---|---|---|---|---|
 | random | -37 % | -12 % | +12 % | +65 % | +0.6 % |
-| identity | -27 % | -20 % | -24 % | +52 % | +1.1 % |
+| identity | -27 % | -20 % | -24 % | +52 % | +1.0 % |
 | time | -7 % | -10 % | -1 % | +28 % | +0.7 % |
+
+## Aleatoric and epistemic uncertainty (extra)
+
+Does the ensemble know what it does not know? `ens5` is a deep ensemble, the standard way to
+estimate epistemic uncertainty. For a 0/1 label the law of total variance splits its predictive
+variance exactly, per (protein, term) pair:
+
+    p(1 - p)  =  mean_i p_i(1 - p_i)  +  var_i p_i
+    total        aleatoric               epistemic (the five members disagree)
+
+`P` is the members' mean and `U` their standard deviation (ddof = 0), so no member probabilities are
+needed (`src/metrics.py: uncertainty_decomposition`, `scripts/10_uncertainty.py`,
+`results/uncertainty_F.csv`). Test proteins, counted pairs, raw scores.
+
+**The epistemic part is small and does not react to shift.** It is 3.3 % of the predictive variance
+in the random split, 3.4 % in the identity split and 3.5 % in the time split. Its mean is the same in
+all three (relative to random: 1.00, 1.03, 0.99), while the calibration error of the same model on
+the same 33 terms rises by a factor of 2.3 in the time split (`ece_common`, `ens5`, raw).
+
+**It does not rise with distance to training either, it falls.** By identity bin (`>50%` to
+`no_hit`, x 10^-4): random 5.1 / 4.3 / 3.9 / 3.9, identity 5.3 / 4.8 / 4.3 / 4.2, time
+4.8 / 4.3 / 4.1 / 4.2. `bin_cov` shows no rise either. Per protein, the disagreement correlates
+*positively* with identity (Spearman +0.11 to +0.18 in random and identity, +0.02 in time), and it
+separates `no_hit` from `>50%` proteins worse than chance (AUC 0.36 to 0.49): unfamiliar proteins
+get *less* disagreement. One minus the largest predicted probability does better (AUC 0.53 to 0.65).
+
+**Likely reason.** The five members share the frozen ProtT5 embedding and the architecture; they
+differ only in their random start and early-stopping slice. Their spread measures how the small head
+could have been fitted, not how far the embedding of a new protein is from anything seen. Far from
+training, all five extrapolate the same way. And the variance is bounded by p(1 - p): close proteins
+get more functions with mid-range probabilities, so there is more room to disagree. The disagreement
+tracks how many functions are in play, not how unfamiliar the protein is.
+
+**How it connects to H2 to H4.** The overconfidence in the time split (H2) is epistemic uncertainty
+the model does not report. It is why ensemble disagreement is a weak signal to abstain on (F7), and
+why the conformal repair in H4 needs the distance to the training set from outside: the model's own
+uncertainty does not carry it. The aleatoric part (97 % of the predicted variance) is the model's
+estimate of label noise; the real label noise here includes the missing annotations (Known limits),
+which no decomposition of the model's output can see.
+
+The same holds with ESM-2 and is stronger in BP, where the disagreement *falls* in the time split
+(to 0.57 of random) while the calibration error nearly triples - see the next two sections.
+
+Limits: `ens5` and `ens5-esm2` only, the models with members. The variance split is the same idea as the entropy /
+mutual-information split from the course; the latter needs the member probabilities, which are not
+stored.
+
+## ESM-2 embeddings (robustness)
+
+Person 2 trained `logreg`, `mlp` and `ens5` a second time on ESM-2 (650M) embeddings. Same splits,
+same evaluation, MF:
+
+| | Fmax random / identity / time | `ece_common` random / identity / time | overconf, time |
+|---|---|---|---|
+| `ens5` | 0.618 / 0.587 / 0.347 | 0.0183 / 0.0190 / 0.0417 | +0.0179 |
+| `ens5-esm2` | 0.609 / 0.579 / 0.360 | 0.0178 / 0.0200 / 0.0383 | +0.0151 |
+| `logreg` | 0.607 / 0.574 / 0.346 | 0.0195 / 0.0207 / 0.0404 | +0.0169 |
+| `logreg-esm2` | 0.610 / 0.576 / 0.345 | 0.0192 / 0.0208 / 0.0393 | +0.0162 |
+| `mlp` | 0.608 / 0.573 / 0.340 | 0.0208 / 0.0217 / 0.0415 | +0.0157 |
+| `mlp-esm2` | 0.594 / 0.564 / 0.344 | 0.0227 / 0.0234 / 0.0408 | +0.0131 |
+
+**Every conclusion holds with the other embedding.** Accuracy is within 0.015, the time split doubles
+the ECE and turns the models overconfident, H3 shows the same random-split gradient
+(`logreg-esm2` 0.033 / 0.035 / 0.042 / 0.043) that goes under real shift, Platt removes the same
+share of the ECE, and the calibrators transfer (Platt within 4 %). The conformal table is nearly the same:
+global `no_hit` 0.147 (95 % of cells significant), per-bin 0.096 (0 %); per-bin set size +0.7 to
++2.4 % overall. The ensemble's disagreement does not see the shift either (relative to random
+1.00 / 0.99 / 0.98; 3.7 to 4.2 % of the predictive variance), and falls with distance to training.
+So the F8 finding is not a property of ProtT5: an ensemble of heads on any frozen embedding shares
+its blind spot.
+
+## Biological Process (aspect P)
+
+Same pipeline on BP: 1,282 terms instead of 327, cross-split comparison at n = 826 on the 97 terms
+with >= 30 test positives in all seven splits, identity bins on 160 (random), 118 (identity) and 30
+(time) common terms. ProtT5 models; ESM-2 gives the same picture throughout.
+
+| | Fmax random / identity / time | `ece_common` random / identity / time | overconf, time |
+|---|---|---|---|
+| `ens5` | 0.487 / 0.463 / 0.160 | 0.0275 / 0.0305 / 0.0796 | +0.070 |
+| `logreg` | 0.483 / 0.452 / 0.161 | 0.0323 / 0.0396 / 0.0845 | +0.074 |
+| `mlp` | 0.478 / 0.456 / 0.153 | 0.0327 / 0.0355 / 0.0862 | +0.077 |
+| `diamond` | 0.409 / 0.323 / 0.118 | 0.1183 / 0.1281 / 0.0564 | -0.014 |
+| `freq` | 0.324 / 0.321 / 0.092 | 0.0299 / 0.0305 / 0.1085 | +0.100 |
+
+- **H1 holds, more steeply:** the time split costs two thirds of the accuracy.
+- **H2 holds, more strongly:** the time split multiplies the ECE by 2.6 to 2.9 and the overconfidence
+  is four times that of MF. Unlike MF, the identity split is also measurably worse than random
+  (+8 to +23 %, two to five seed SDs): in BP the identity shift does move calibration.
+- **H3 does not hold in BP.** In the random split the learned models are flat across the bins
+  (`ens5` 0.041 / 0.041 / 0.042 / 0.040); only `diamond` rises (0.083 to 0.108). In the identity
+  split the closest bin is the worst, and in the time split the ECE *falls* with distance
+  (`ens5` 0.160 / 0.149 / 0.127 / 0.119). A plausible reason: a biological process depends more on context than a
+  molecular function does, so sequence distance says less about how wrong the model is.
+- **H4 holds, with a smaller break.** Global threshold at `no_hit`: FNR 0.121, significant in 86 % of
+  cells; per-bin 0.102 (11 %). But the per-bin thresholds sit slightly above target in the other
+  bins too (0.101 to 0.106, up to 29 % of cells significant), so the repair is less clean than in MF.
+  The set-size cost is +1.2 to +2.6 % overall. With `bin_cov` the global break is 0.113 (79 %).
+- **Calibrators:** Platt again best (`ens5` 0.0226 raw, 0.0129 Platt). Temperature helps a little
+  here (0.0194), the identity feature again adds nothing, and the calibrators transfer (within 2 %
+  for Platt).
+- **The ensemble's blind spot is sharper:** its disagreement in the time split is 0.57 of the random
+  split's (`ens5-esm2` 0.67) while the ECE is 2.9 times larger - it becomes *more* certain where it
+  is most wrong. And abstaining on the model's own confidence, the best signal everywhere in MF, is
+  the worst of the three in the BP time split (F7_P): overconfidence ranks the wrong proteins first.
 
 ## Corrections (5 December 2026)
 
@@ -235,14 +357,20 @@ metric when the table has it and print a warning on the panel when they had to f
 | F5 | conformal FNR per bin, global vs per-bin | H4 |
 | F6 | set size per bin, global vs per-bin | H4 |
 | F7 | risk-coverage: which signal to abstain on | extra |
+| F8 | ensemble disagreement over splits and identity bins, next to the calibration error | extra |
 
 F5 and F6 show `logreg` only: set sizes differ by a factor of four between models, so a line averaged
 over them would describe nothing. F7: abstaining on the model's own confidence lowers the error of the
 kept proteins most; the identity to the training set and the ensemble disagreement do much less.
 
+The same figures exist for BP (`_P`) and for the `bin_cov` runs (`_cov`, `_P_cov`), and F8 for
+`ens5-esm2`. The titles of F4 and F7 state the MF result; in the other runs they are descriptive,
+because the BP result differs (see above). F1 to F7 show the ProtT5 models.
+
 ## Known limits
 
-- Aspect F only. Aspect P is "if time allows" in the proposal and has not been run.
+- BP and ESM-2 are reported in their own sections; the main text and the figures F1 to F7 are MF with
+  ProtT5. The H3 conclusion differs between the aspects.
 - The conformal intervals cover the test draw, not the variance of the threshold over calibration
   draws; in bins of 165 proteins that is the larger term, and violations below roughly 12.5 % cannot
   be detected there. Cross-fitting makes the calibration scores exchangeable with test only

@@ -222,10 +222,13 @@ def main():
     # common n for ece_atn: half the smallest test set. At the full smallest size that split
     # would get a single draw and a spread of exactly zero; at half, the spread over draws is
     # the half-sample estimate of the estimator's own sampling error, for every split alike.
-    # ...and the terms every split can evaluate, so H2 also compares like with like
+    # ...and the terms every split can evaluate, so H2 also compares like with like.
+    # Always over all seven splits, even when --splits runs only some of them (one cluster job
+    # per split): otherwise each job would pick its own n and its own terms.
+    all_splits = [s.format(aspect=args.aspect) for s in ALL_SPLITS]
     sizes, common = [], None
     for f in (res / "predictions" / f"{s}__{args.aspect}__{m}.npz"
-              for s in splits for m in args.models):
+              for s in all_splits for m in args.models):
         if not f.exists():
             continue
         z = np.load(f)
@@ -266,6 +269,8 @@ def main():
                 ece = dict(((b, m), v) for b, m, v, *_ in rows).get(("all", "ece"))
                 print(f"{key:40s} ECE {ece:.4f}")
 
+    if not met:      # never overwrite earlier tables with empty ones
+        sys.exit("nothing evaluated: no prediction file matched the splits and models given")
     ids = ["split", "aspect", "model", "calibrator"]
     sfx = args.suffix
     for name, rows, cols in [

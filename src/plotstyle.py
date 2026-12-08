@@ -15,11 +15,11 @@ SOFT = "#9A9A9A"
 
 # the split families, in the order the hypotheses read them: easy to hard
 FAMILIES = ["random", "identity", "time"]
-FAMILY_LABEL = {"random": "zufällig", "identity": "Ähnlichkeit", "time": "Zeit"}
+FAMILY_LABEL = {"random": "random", "identity": "identity", "time": "time"}
 BIN_ORDER = [">50%", "30-50%", "<30%", "no_hit"]
-BIN_LABEL = {">50%": ">50 %", "30-50%": "30–50 %", "<30%": "<30 %", "no_hit": "kein Treffer"}
-MODEL_LABEL = {"freq": "Häufigkeit", "diamond": "DIAMOND", "logreg": "logist. Regr.",
-               "mlp": "MLP", "ens5": "Ensemble"}
+BIN_LABEL = {">50%": ">50%", "30-50%": "30–50%", "<30%": "<30%", "no_hit": "no hit"}
+MODEL_LABEL = {"freq": "frequency", "diamond": "DIAMOND", "logreg": "log. regression",
+               "mlp": "MLP", "ens5": "ensemble"}
 
 
 def use():

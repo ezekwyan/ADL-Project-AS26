@@ -84,10 +84,10 @@ def f8(tab, met, out, model=MODEL, tag=""):
 
     fig, (a, b) = plt.subplots(1, 2, figsize=(7.4, 3.4))
     # left: how much each quantity grows over the random split
-    S.panel(a, "über die Testaufteilungen", ylabel="relativ zum Zufallssplit")
+    S.panel(a, "across the test splits", ylabel="relative to the random split")
     ends = []
-    for name, d, col, color in (("Kalibrierungsfehler", ece, "value", S.ACCENT),
-                                ("Uneinigkeit der 5 Netze", allp, "epistemic", S.INK)):
+    for name, d, col, color in (("calibration error", ece, "value", S.ACCENT),
+                                ("disagreement of the 5 nets", allp, "epistemic", S.INK)):
         g = d.groupby("family")[col]
         base = g.mean()["random"]
         v = (g.mean()[S.FAMILIES] / base).values
@@ -105,7 +105,7 @@ def f8(tab, met, out, model=MODEL, tag=""):
     S.labels_right(a, x[-1], ends, dx=0.12, gap=0.07)
 
     # right: the disagreement by distance to the closest training protein
-    S.panel(b, "nach Identität zum Training", ylabel="Uneinigkeit (Varianz × 10⁴)")
+    S.panel(b, "by identity to training", ylabel="disagreement (variance × 10⁴)")
     xb = np.arange(4)
     ends = []
     for fam in S.FAMILIES:
@@ -121,7 +121,7 @@ def f8(tab, met, out, model=MODEL, tag=""):
     b.set_ylim(0, hi * 1.15)
     S.labels_right(b, xb[-1], ends, dx=0.14, gap=0.07)
 
-    fig.suptitle("F8 · Das Ensemble merkt die Verschiebung nicht",
+    fig.suptitle("F8 · The ensemble does not notice the shift",
                  x=0.013, ha="left", fontweight="bold", fontsize=9)
     fig.tight_layout(w_pad=4)
     S.save(fig, out / f"F8_epistemic{tag}.pdf")

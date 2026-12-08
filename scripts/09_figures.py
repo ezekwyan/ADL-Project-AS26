@@ -49,7 +49,7 @@ def family_axis(ax, label):
     ax.set_xticks(XF)
     ax.set_xticklabels([S.FAMILY_LABEL[f] for f in S.FAMILIES])
     ax.set_xlim(-0.3, 2.95)
-    ax.set_xlabel("Testaufteilung")
+    ax.set_xlabel("test split")
     ax.set_ylabel(label)
     # the time split is a different regime; the accent says so without a legend
     ax.get_xticklabels()[2].set_color(S.ACCENT)
@@ -78,7 +78,7 @@ def f1_accuracy(met, out):
     d = families(met[(met.bin == "all") & (met.metric == "fmax") & (met.calibrator == "raw")])
     mean, raw = by_family(d)
     fig, ax = plt.subplots(figsize=(3.4, 3.4))
-    S.panel(ax, "F1 · Die Trefferquote fällt, wenn der Test härter wird")
+    S.panel(ax, "F1 · Accuracy falls as the test gets harder")
     ends = lines_over_families(ax, mean, raw)
     family_axis(ax, "Fmax")
     ax.set_ylim(0, 0.72)
@@ -100,13 +100,13 @@ def f2_calibration(met, out):
     d = families(met[(met.bin == "all") & (met.metric == name) & (met.calibrator == "raw")])
     mean, raw = by_family(d)
     fig, ax = plt.subplots(figsize=(3.4, 3.4))
-    S.panel(ax, "F2 · Und die Konfidenz wird unehrlicher")
+    S.panel(ax, "F2 · …and the confidence gets less honest")
     ends = lines_over_families(ax, mean, raw, lo="ci_low", hi="ci_high")
-    family_axis(ax, "ECE (gleiches n, gleiche Terme)")
+    family_axis(ax, "ECE (same n, same terms)")
     ax.set_ylim(0, None)
     S.labels_right(ax, XF[-1], ends, dx=0.12)
     if name != "ece_common":
-        ax.text(0, ax.get_ylim()[1] * .98, f"nicht kontrolliert ({name})", fontsize=7,
+        ax.text(0, ax.get_ylim()[1] * .98, f"not controlled ({name})", fontsize=7,
                 color=S.ACCENT)
     S.save(fig, out / f"F2_ece{TAG}.pdf")
 
@@ -116,15 +116,15 @@ def f3_direction(met, out):
     d = families(met[(met.bin == "all") & (met.metric == name) & (met.calibrator == "raw")])
     mean, raw = by_family(d)
     fig, ax = plt.subplots(figsize=(3.4, 3.4))
-    S.panel(ax, "F3 · Das Vorzeichen kippt bei Zeitverschiebung")
+    S.panel(ax, "F3 · The sign flips under a shift in time")
     ax.axhline(0, color=S.ACCENT, lw=1.2, zorder=1)
     ends = lines_over_families(ax, mean, raw)
-    family_axis(ax, "Konfidenz minus Trefferrate")
+    family_axis(ax, "confidence minus hit rate")
     y = max(abs(np.array(ax.get_ylim()))) * 1.05
     ax.set_ylim(-y, y)
     S.labels_right(ax, XF[-1], ends, dx=0.12)
-    ax.text(-0.25, y * .92, "überkonfident", fontsize=7.5, color=S.ACCENT, va="top")
-    ax.text(-0.25, -y * .995, "unterkonfident", fontsize=7.5, color=S.ACCENT, va="bottom")
+    ax.text(-0.25, y * .92, "overconfident", fontsize=7.5, color=S.ACCENT, va="top")
+    ax.text(-0.25, -y * .995, "underconfident", fontsize=7.5, color=S.ACCENT, va="bottom")
     S.save(fig, out / f"F3_overconfidence{TAG}.pdf")
 
 
@@ -150,13 +150,13 @@ def f4_identity(met, out):
         ax.set_xticklabels([S.BIN_LABEL[b] for b in S.BIN_ORDER], rotation=30, ha="right")
         ax.set_title(S.FAMILY_LABEL[fam], loc="left", fontweight="bold")
         ax.set_xlim(-0.3, 3.2)
-    S.labels_right(axes[-1], x[-1], ends, dx=0.16)
-    axes[0].set_ylabel("ECE (gleiches n, gleiche Terme)" if name == "ece_eqn_common"
-                       else "ECE (gleiches n)")
-    axes[1].set_xlabel("Identität zum nächsten Trainingsprotein")
+    S.labels_right(axes[-1], x[-1], ends, dx=0.16, gap=0.07)
+    axes[0].set_ylabel("ECE (same n, same terms)" if name == "ece_eqn_common"
+                       else "ECE (same n)")
+    axes[1].set_xlabel("identity to the closest training protein")
     # the claim in the title is the MF main run's; other runs (BP, bin_cov) get a plain title
-    fig.suptitle("F4 · Der Abstand zum Training zählt im Zufallssplit, kaum unter echter Verschiebung"
-                 if TAG == "" else "F4 · Kalibrierungsfehler nach Identität zum Training",
+    fig.suptitle("F4 · Distance to training matters in the random split, barely under real shift"
+                 if TAG == "" else "F4 · Calibration error by identity to training",
                  x=0.013, ha="left", fontweight="bold", fontsize=9)
     S.save(fig, out / f"F4_identity_bins{TAG}.pdf")
 
@@ -180,7 +180,7 @@ def _conf_panels(conf, value, title, ylabel, out, name, target=None, ylim=None, 
                 ax.plot([i] * len(v), v, ls="none", marker="o", ms=2.4, mfc="none",
                         mec=color, mew=0.8, zorder=2)
         if target is not None:
-            ax.axhline(target, color=S.INK, lw=0.8, ls=(0, (4, 3)), zorder=1)
+            ax.hlines(target, -0.3, 3, color=S.INK, lw=0.8, ls=(0, (4, 3)), zorder=1)  # stops before the labels
         ax.set_xticks(x)
         ax.set_xticklabels([S.BIN_LABEL[b] for b in S.BIN_ORDER], rotation=30, ha="right")
         ax.set_title(S.FAMILY_LABEL[fam], loc="left", fontweight="bold")
@@ -191,43 +191,43 @@ def _conf_panels(conf, value, title, ylabel, out, name, target=None, ylim=None, 
         if pct:   # a formatter, not fixed labels: sharey re-places the ticks afterwards
             ax.yaxis.set_major_formatter(PercentFormatter(xmax=1, decimals=0))
     a, sub, ends = axes[-1], d[d.family == S.FAMILIES[-1]], []
-    for mode, color, txt in [("global", S.SOFT, "eine Schwelle für alle"),
-                             ("per_bin", S.ACCENT, "eine Schwelle pro Gruppe")]:
+    for mode, color, txt in [("global", S.SOFT, "one threshold for all"),
+                             ("per_bin", S.ACCENT, "one threshold per bin")]:
         v = sub[(sub["mode"] == mode) & (sub.bin == "no_hit")][value].mean()
         ends.append((v, txt, color))
     if target is not None:
-        ends.append((target, "Ziel", S.INK))
-    S.labels_right(a, 3, ends, dx=0.18, gap=0.065)
+        ends.append((target, "target", S.INK))
+    S.labels_right(a, 3, ends, dx=0.18, gap=0.085)
     axes[0].set_ylabel(ylabel)
-    axes[1].set_xlabel("Identität zum nächsten Trainingsprotein")
+    axes[1].set_xlabel("identity to the closest training protein")
     fig.suptitle(title, x=0.013, ha="left", fontweight="bold", fontsize=9)
-    fig.text(0.013, -0.02, f"{S.MODEL_LABEL[CONF_MODEL]}, ein Ring je Wiederholung des Tests",
+    fig.text(0.013, -0.02, f"{S.MODEL_LABEL[CONF_MODEL]}, one ring per seed of the split",
              fontsize=7.5, color=S.SOFT, ha="left")
     S.save(fig, out / name.replace(".pdf", f"{TAG}.pdf"))
 
 
 def f5_coverage(conf, out, alpha):
     _conf_panels(conf, "fnr",
-                 "F5 · Die Garantie gilt im Mittel und bricht bei den Proteinen ohne Verwandte",
-                 "Anteil übersehener Funktionen", out, "F5_conformal_coverage.pdf",
+                 "F5 · The guarantee holds on average and breaks for proteins without relatives",
+                 "share of missed functions", out, "F5_conformal_coverage.pdf",
                  target=alpha, ylim=(0, 0.21), pct=True)
 
 
 def f6_set_size(conf, out):
     _conf_panels(conf, "mean_set_size",
-                 "F6 · Was die Reparatur kostet: sie verteilt um, sie verteuert nicht",
-                 "Terme pro Vorhersagemenge", out, "F6_set_size.pdf", ylim=(0, None))
+                 "F6 · What the fix costs: it redistributes, it does not inflate",
+                 "terms per prediction set", out, "F6_set_size.pdf", ylim=(0, None))
 
 
 # ---------------------------------------------------------------- F7
 def f7_risk_coverage(rc, out):
     d = families(rc[(rc.calibrator == CAL) & (rc.model == "ens5")])
     if d.empty:
-        print("  (F7 übersprungen: keine ens5-Zeilen)")
+        print("  (F7 skipped: no ens5 rows)")
         return
-    sig = {"prob": ("eigene Konfidenz", S.ACCENT, 1.4),
-           "identity": ("Ähnlichkeit zum Training", S.INK, 1.0),
-           "ensemble": ("Uneinigkeit im Ensemble", S.SOFT, 1.0)}
+    sig = {"prob": ("own confidence", S.ACCENT, 1.4),
+           "identity": ("identity to training", S.INK, 1.0),
+           "ensemble": ("ensemble disagreement", S.SOFT, 1.0)}
     fig, axes = plt.subplots(1, 3, figsize=(8.6, 3.2), sharey=True)
     ends = []
     for ax, fam in zip(axes, S.FAMILIES):
@@ -243,11 +243,11 @@ def f7_risk_coverage(rc, out):
         ax.set_title(S.FAMILY_LABEL[fam], loc="left", fontweight="bold")
         ax.set_xlim(0, 1.3)
         ax.set_xticks([0.25, 0.5, 0.75, 1.0])
-    S.labels_right(axes[-1], 1.0, ends, dx=0.04)
-    axes[0].set_ylabel("mittlerer Fehler (1 − F1) der behaltenen Proteine")
-    axes[1].set_xlabel("Anteil behaltener Proteine")
-    fig.suptitle("F7 · Beim Verzicht trägt die eigene Konfidenz am weitesten"
-                 if TAG == "" else "F7 · Fehler der behaltenen Proteine, je Signal zum Verzichten",
+    S.labels_right(axes[-1], 1.0, ends, dx=0.04, gap=0.08)
+    axes[0].set_ylabel("mean error (1 − F1) of the kept proteins")
+    axes[1].set_xlabel("share of proteins kept")
+    fig.suptitle("F7 · When abstaining, the model's own confidence goes furthest"
+                 if TAG == "" else "F7 · Error of the kept proteins, by abstention signal",
                  x=0.013, ha="left", fontweight="bold", fontsize=9)
     S.save(fig, out / f"F7_risk_coverage{TAG}.pdf")
 

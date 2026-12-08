@@ -18,6 +18,34 @@ language model embeddings (ProtT5, and ESM-2 as a check). The harder test sets a
 ESM-2 embeddings give the same conclusions. Details and all numbers: [EVALUATION.md](EVALUATION.md);
 what is new compared to the literature: [RELATED_WORK.md](RELATED_WORK.md).
 
+## Key figures
+
+Molecular Function, ProtT5 models. All figures, also for Biological Process, are in the zips in `outputs/`.
+
+**The test sets.** The identity split has far fewer close relatives in training (10 % vs 28 % above
+50 % identity) and more proteins without any (37 % vs 27 %). The time split looks like the random
+split here: it is hard because the biology is new, not because the sequences are.
+
+<img src="outputs/figures/D3_identity_bins.png" width="560">
+
+**H1 and H2.** Accuracy falls as the test gets harder (left). On familiar proteins the models are
+almost exactly calibrated; on new biology they turn overconfident (right; DIAMOND is a baseline
+whose score is not a probability).
+
+<img src="outputs/figures/F1_fmax.png" width="360"> <img src="outputs/figures/F3_overconfidence.png" width="360">
+
+**H4.** With one conformal threshold for all proteins (grey), the share of missed functions grows
+to about 15 % for proteins without relatives; one threshold per identity bin (red) keeps every bin
+at the 10 % target.
+
+<img src="outputs/figures/F5_conformal_coverage.png" width="760">
+
+**The ensemble does not notice the shift.** In the time split the calibration error more than
+doubles, while the disagreement of the five networks stays flat (left), and it is lowest for the
+most unfamiliar proteins (right).
+
+<img src="outputs/figures/F8_epistemic.png" width="760">
+
 ## Documents
 
 | File | Content |
@@ -26,7 +54,9 @@ what is new compared to the literature: [RELATED_WORK.md](RELATED_WORK.md).
 | [MODELS.md](MODELS.md) | The models, chosen settings, the prediction file format |
 | [EVALUATION.md](EVALUATION.md) | Metrics, calibrators, conformal prediction, all results, known limits |
 | [RELATED_WORK.md](RELATED_WORK.md) | Related work and what this project adds |
-| `outputs/ADL_evaluation_outputs_EN_2026-12-08.zip` | Final figures F1-F8 (PDF and PNG) and result tables, with a README |
+| `outputs/ADL_evaluation_outputs_EN_2026-12-08.zip` | Result figures F1-F8 (PDF and PNG) and result tables, with a README |
+| `outputs/ADL_data_figures_2026-12-08.zip` | Data figures D1-D4 (PDF and PNG) and the numbers behind them, with a README |
+| `outputs/figures/` | The five figures shown in this README (PNG) |
 
 ## Setup
 
@@ -110,7 +140,7 @@ Step 11 needs only the data, not the models, and takes seconds.
 
 Everything is written to `results/`, which is not in git: `results/predictions/` (model scores),
 `results/*.csv` (metrics) and `results/figures/` (PDF, and PNG for the data figures).
-The final figures and tables of our run are in `outputs/`.
+The final figures and tables of our run are in the zips in `outputs/`.
 
 Tests: `pytest tests/`.
 

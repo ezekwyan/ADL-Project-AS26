@@ -54,6 +54,7 @@ most unfamiliar proteins (right).
 | [MODELS.md](MODELS.md) | The models, chosen settings, the prediction file format |
 | [EVALUATION.md](EVALUATION.md) | Metrics, calibrators, conformal prediction, all results, known limits |
 | [RELATED_WORK.md](RELATED_WORK.md) | Related work and what this project adds |
+| [PROBLEMS_AND_FURTHER_WORK.md](PROBLEMS_AND_FURTHER_WORK.md) | Problems we ran into, and what to do next |
 | `outputs/ADL_evaluation_outputs_EN_2026-12-08.zip` | Result figures F1-F8 (PDF and PNG) and result tables, with a README |
 | `outputs/ADL_data_figures_2026-12-08.zip` | Data figures D1-D4 (PDF and PNG) and the numbers behind them, with a README |
 | `outputs/figures/` | The five figures shown in this README (PNG) |

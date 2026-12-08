@@ -1,9 +1,32 @@
 # ADL-Project-AS26
 Protein function models give confidence scores, but can we trust them? We train our own simple classifiers on protein embeddings and check if "80% sure" really means right 80% of the time, especially for proteins unlike the training data. If confidence breaks down, we test whether known fixes help.
 
-We predict GO terms for human proteins from protein language model embeddings (ProtT5).
-The harder test sets are new proteins (time split) and proteins that are far from the
-training set (sequence-identity split).
+We predict GO terms (Molecular Function and Biological Process) for human proteins from protein
+language model embeddings (ProtT5, and ESM-2 as a check). The harder test sets are new proteins
+(time split) and proteins that are far from the training set (sequence-identity split).
+
+## Results in short
+
+| Hypothesis | Result |
+|---|---|
+| **H1** Accuracy falls as the test set gets harder | **Confirmed.** Ensemble Fmax (MF) 0.62 random, 0.59 identity, 0.35 time; BP 0.49 / 0.46 / 0.16. |
+| **H2** Calibration degrades under shift | **Confirmed for the time split:** the calibration error doubles (BP: almost triples) and the models turn overconfident. Proteins without close relatives barely change it in MF; in BP they make it somewhat worse. |
+| **H3** Calibration worsens with distance to the training set | **Only in the random split** (MF). Under real shift the gradient largely disappears; in BP it does not hold. |
+| **H4** Recalibration and conformal prediction repair it | Per-term recalibration (Platt) removes about 30 % of the calibration error; temperature scaling does almost nothing. Conformal prediction keeps "miss at most 10 % of true functions" on average but misses 15 % for proteins without relatives; one threshold per identity bin restores 10 % at about 1 % larger sets. |
+| **Extra** Does the ensemble know what it does not know? | **No.** The five networks' disagreement (epistemic uncertainty) is about 3 % of the total and does not rise under shift or for unfamiliar proteins. |
+
+ESM-2 embeddings give the same conclusions. Details and all numbers: [EVALUATION.md](EVALUATION.md);
+what is new compared to the literature: [RELATED_WORK.md](RELATED_WORK.md).
+
+## Documents
+
+| File | Content |
+|---|---|
+| [DATA.md](DATA.md), [Explanation.md](Explanation.md) | Labels, splits, file formats; the data decisions and why |
+| [MODELS.md](MODELS.md) | The models, chosen settings, the prediction file format |
+| [EVALUATION.md](EVALUATION.md) | Metrics, calibrators, conformal prediction, all results, known limits |
+| [RELATED_WORK.md](RELATED_WORK.md) | Related work and what this project adds |
+| `outputs/ADL_evaluation_outputs_EN_2026-12-08.zip` | Final figures F1-F8 (PDF and PNG) and result tables, with a README |
 
 ## Setup
 
@@ -53,6 +76,44 @@ It takes about 10 minutes on a laptop and needs MMseqs2 and DIAMOND.
 
 All settings are in `config.yaml`. The file format is described in [DATA.md](DATA.md).
 
+## Models, evaluation and figures (steps 5 to 11)
+
+| Step | Script | What it does | Details |
+|---|---|---|---|
+| 5 | `scripts/05_train_models.py` | Logistic regression per GO term, and the baselines `freq` (term frequency) and `diamond` (labels of the closest training protein) | [MODELS.md](MODELS.md) |
+| 6 | `scripts/06_esm2_embeddings.py` | ESM-2 650M embeddings (GPU; run on the ZHAW cluster with `hpc/esm2.slurm`) | [MODELS.md](MODELS.md) |
+| 7 | `scripts/07_train_mlp.py` | Multi-label MLP and a deep ensemble of 5 MLPs (`ens5`) | [MODELS.md](MODELS.md) |
+| 8 | `scripts/08_calibrate_evaluate.py` | Calibrators, metrics, conformal prediction, risk-coverage curves | [EVALUATION.md](EVALUATION.md) |
+| 9 | `scripts/09_figures.py` | Result figures F1-F7 | [EVALUATION.md](EVALUATION.md) |
+| 10 | `scripts/10_uncertainty.py` | Aleatoric vs epistemic uncertainty of the ensemble, figure F8 | [EVALUATION.md](EVALUATION.md) |
+| 11 | `scripts/11_data_figures.py` | Data figures D1-D4 (label balance, labels per protein, identity bins, what is new in the time split) | below |
+
+Run for Molecular Function (add `--aspect P` for Biological Process):
+
+```bash
+# models: once with --tune to choose the settings, then without (add --emb esm2 for ESM-2)
+python scripts/05_train_models.py --tune && python scripts/05_train_models.py
+python scripts/07_train_mlp.py --tune && python scripts/07_train_mlp.py
+
+# evaluation and figures
+M="freq diamond logreg mlp ens5 logreg-esm2 mlp-esm2 ens5-esm2"
+python scripts/08_calibrate_evaluate.py --boot --models $M
+python scripts/09_figures.py
+python scripts/10_uncertainty.py
+python scripts/11_data_figures.py
+```
+
+Steps 5 and 7 take about 15 minutes each on a laptop; step 8 about 1.5 hours for MF and 5-6 for BP.
+On the cluster, `hpc/evaluate.slurm` runs step 8 as one job per split and model, and
+`scripts/08_merge.py` joins the pieces (see [EVALUATION.md](EVALUATION.md)).
+Step 11 needs only the data, not the models, and takes seconds.
+
+Everything is written to `results/`, which is not in git: `results/predictions/` (model scores),
+`results/*.csv` (metrics) and `results/figures/` (PDF, and PNG for the data figures).
+The final figures and tables of our run are in `outputs/`.
+
+Tests: `pytest tests/`.
+
 ## Using the data in your code
 
 ```python
@@ -78,6 +139,8 @@ with h5py.File("data/raw/prott5_per_protein.h5", "r") as h5:
 
 ## Team
 
-- Person 1: data download, GO propagation, the three splits (this pipeline)
-- Person 2: embeddings, logistic regression, baselines, optional extras
-- Person 3: calibration fixes, conformal prediction, metrics and figures
+- Person 1: data download, GO propagation, the three splits (steps 1-4, DATA.md, Explanation.md)
+- Person 2: models and baselines, ESM-2 embeddings on the cluster, data figures, related work
+  (steps 5-7 and 11, MODELS.md, RELATED_WORK.md)
+- Person 3: calibration, conformal prediction, metrics, uncertainty analysis and result figures
+  (steps 8-10, EVALUATION.md)

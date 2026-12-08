@@ -26,10 +26,6 @@ evidence codes, its Fmax metric and its idea of testing on annotations that appe
   Scientific Reports 11: 1160. GO annotation by nearest neighbour in embedding space; embeddings carry
   function where sequence similarity is low. That is why our models work on embeddings and why we
   test them by identity bin.
-- **Graber et al. 2025**, Nature Machine Intelligence 7: 1713-1725 (from our proposal): accuracy of
-  current predictors drops once close relatives are removed from the test set; the idea behind our
-  identity split and leakage filter.
-
 These papers report **accuracy**. They do not ask whether the scores are calibrated, or whether a
 confidence threshold keeps its promise for proteins without a close relative.
 
@@ -98,6 +94,15 @@ also holds for the proteins that matter.
   identity split.
 - **Buchfink et al. 2021**, *Sensitive protein alignments at tree-of-life scale using DIAMOND*,
   Nature Methods 18: 366-368. Closest training protein (identity bins) and the `diamond` baseline.
+
+## Train-test leakage
+
+- **Graber et al. 2025**, *Resolving data bias improves generalization in binding affinity
+  prediction*, Nature Machine Intelligence 7: 1713-1725. In protein-ligand binding data (PDBbind),
+  close to 600 training complexes are nearly identical to complexes in the standard test set;
+  removing the leakage (PDBbind CleanSplit) made state-of-the-art models clearly worse. Not about
+  protein function, but the idea behind our identity split and leakage filter: keep close
+  relatives out of the test set, or the model looks better than it is.
 
 ## What we add
 

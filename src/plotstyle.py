@@ -3,8 +3,8 @@
 One place sets the look, so the figures in the report and the slides cannot drift apart.
 The rules behind it: square panels, so no axis is visually privileged; ink only where it
 carries data, which means no grid, no boxes, no legend frames; one accent colour, used
-only for the thing a figure is actually about; and series named next to the line they
-belong to instead of in a legend the reader has to decode.
+only for the thing a figure is actually about. The per-model line figures (F1 to F4) give each
+model a colour, a marker and a legend; the other figures name their few series beside the line.
 """
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -20,6 +20,17 @@ BIN_ORDER = [">50%", "30-50%", "<30%", "no_hit"]
 BIN_LABEL = {">50%": ">50%", "30-50%": "30–50%", "<30%": "<30%", "no_hit": "no hit"}
 MODEL_LABEL = {"freq": "frequency", "diamond": "DIAMOND", "logreg": "log. regression",
                "mlp": "MLP", "ens5": "ensemble"}
+
+# Model encoding for the per-model line figures (F1 to F4). Colour is ggplot2's default hue
+# palette for five series, so these figures match scripts/12_figures_colour.R exactly; the two
+# baselines are dashed, the learned models solid, and every model has its own marker, so the
+# figures still read in greyscale.
+MODEL_COLOUR = {"freq": "#F8766D", "diamond": "#A3A500", "logreg": "#00BF7D",
+                "mlp": "#00B0F6", "ens5": "#E76BF3"}
+MODEL_DASH = {"freq": (0, (2, 2)), "diamond": (0, (2, 2)), "logreg": "-", "mlp": "-",
+              "ens5": "-"}
+MODEL_MARKER = {"freq": "o", "diamond": "s", "logreg": "^", "mlp": "D", "ens5": "o"}
+MARKER_SIZE = {"o": 4.6, "s": 4.2, "^": 5.0, "D": 3.8}
 
 
 def use():
@@ -111,6 +122,28 @@ def labels_right(ax, x, items, dx=0.12, gap=0.052):
         placed = [p - over for p in placed]
     for (y, text, *c), yt in zip(items, placed):
         label_right(ax, x, y, text, color=c[0] if c else INK, dx=dx, y_text=yt)
+
+
+def model_style(model):
+    """Line and marker keywords for one model (open marker; fill it for an emphasised point)."""
+    m = MODEL_MARKER[model]
+    return dict(color=MODEL_COLOUR[model], ls=MODEL_DASH[model], marker=m, ms=MARKER_SIZE[m],
+                mfc="white", mew=1.0)
+
+
+def model_legend(ax_or_fig, models, **kw):
+    """One legend entry per model, in the fixed model order, with line, dash and marker."""
+    from matplotlib.lines import Line2D
+    handles = [Line2D([], [], lw=1.4, label=MODEL_LABEL[m], **model_style(m)) for m in models]
+    opts = dict(fontsize=7.6, handlelength=2.8, labelspacing=0.45, borderaxespad=0.3)
+    opts.update(kw)
+    return ax_or_fig.legend(handles=handles, **opts)
+
+
+def axis_titles_bold(*axes):
+    for ax in axes:
+        ax.xaxis.label.set_fontweight("bold")
+        ax.yaxis.label.set_fontweight("bold")
 
 
 def family(split):

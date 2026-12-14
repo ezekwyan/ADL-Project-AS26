@@ -20,7 +20,8 @@ what is new compared to the literature: [RELATED_WORK.md](RELATED_WORK.md).
 
 ## Key figures
 
-Molecular Function, ProtT5 models. All figures, also for Biological Process, are in the zips in `outputs/`.
+Molecular Function, ProtT5 models. F1, F3 and F4 are the final colour versions from [`plots/`](plots/).
+All figures, also for Biological Process, are in the zips in `outputs/`.
 
 **The test sets.** The identity split has far fewer close relatives in training (10 % vs 28 % above
 50 % identity) and more proteins without any (37 % vs 27 %). The time split looks like the random
@@ -32,7 +33,15 @@ split here: it is hard because the biology is new, not because the sequences are
 almost exactly calibrated; on new biology they turn overconfident (right; DIAMOND is a baseline
 whose score is not a probability).
 
-<img src="outputs/figures/F1_fmax.png" width="360"> <img src="outputs/figures/F3_overconfidence.png" width="360">
+<img src="plots/F1_fmax.png" width="360"> <img src="plots/F3_overconfidence.png" width="360">
+
+**H3.** Calibration error per identity bin, with the same number of proteins and the same terms in
+every bin. In the random split the learned models get slowly worse as the closest training protein
+gets less similar. In the identity split the error stays flat and rises only a little for proteins
+without relatives. In the time split it is higher everywhere and does not follow the identity bins:
+it rises up to the <30 % bin and falls again for proteins without relatives.
+
+<img src="plots/F4_identity_bins.png" width="760">
 
 **H4.** With one conformal threshold for all proteins (grey), the share of missed functions grows
 to about 15 % for proteins without relatives; one threshold per identity bin (red) keeps every bin
@@ -57,7 +66,7 @@ most unfamiliar proteins (right).
 | [PROBLEMS_AND_FURTHER_WORK.md](PROBLEMS_AND_FURTHER_WORK.md) | Problems we ran into, and what to do next |
 | `outputs/ADL_evaluation_outputs_EN_2026-12-08.zip` | Result figures F1-F8 (PDF and PNG) and result tables, with a README |
 | `outputs/ADL_data_figures_2026-12-08.zip` | Data figures D1-D4 (PDF and PNG) and the numbers behind them, with a README |
-| `outputs/figures/` | The five figures shown in this README (PNG) |
+| `outputs/figures/` | Data figure D3 and result figures F5 and F8 shown in this README (PNG) |
 | [`plots/`](plots/) | Final colour versions of F1, F3 and F4 (PNG and PDF), built with `scripts/12_figures_colour.R` |
 
 ## Setup
@@ -108,7 +117,7 @@ It takes about 10 minutes on a laptop and needs MMseqs2 and DIAMOND.
 
 All settings are in `config.yaml`. The file format is described in [DATA.md](DATA.md).
 
-## Models, evaluation and figures (steps 5 to 11)
+## Models, evaluation and figures (steps 5 to 12)
 
 | Step | Script | What it does | Details |
 |---|---|---|---|
@@ -119,6 +128,7 @@ All settings are in `config.yaml`. The file format is described in [DATA.md](DAT
 | 9 | `scripts/09_figures.py` | Result figures F1-F7 | [EVALUATION.md](EVALUATION.md) |
 | 10 | `scripts/10_uncertainty.py` | Aleatoric vs epistemic uncertainty of the ensemble, figure F8 | [EVALUATION.md](EVALUATION.md) |
 | 11 | `scripts/11_data_figures.py` | Data figures D1-D4 (label balance, labels per protein, identity bins, what is new in the time split) | below |
+| 12 | `scripts/12_figures_colour.R` | Final colour versions of F1, F3 and F4 for the presentation (R, writes to `plots/`) | [plots/README.md](plots/README.md) |
 
 Run for Molecular Function (add `--aspect P` for Biological Process):
 
@@ -133,6 +143,9 @@ python scripts/08_calibrate_evaluate.py --boot --models $M
 python scripts/09_figures.py
 python scripts/10_uncertainty.py
 python scripts/11_data_figures.py
+
+# colour figures (R: ggplot2, dplyr, readr, patchwork, ragg, scales), from the result tables
+Rscript scripts/12_figures_colour.R <tables dir> plots
 ```
 
 Steps 5 and 7 take about 15 minutes each on a laptop; step 8 about 1.5 hours for MF and 5-6 for BP.

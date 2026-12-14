@@ -58,6 +58,7 @@ most unfamiliar proteins (right).
 | `outputs/ADL_evaluation_outputs_EN_2026-12-08.zip` | Result figures F1-F8 (PDF and PNG) and result tables, with a README |
 | `outputs/ADL_data_figures_2026-12-08.zip` | Data figures D1-D4 (PDF and PNG) and the numbers behind them, with a README |
 | `outputs/figures/` | The five figures shown in this README (PNG) |
+| [`plots/`](plots/) | Final colour versions of F1, F3 and F4 (PNG and PDF), built with `scripts/12_figures_colour.R` |
 
 ## Setup
 

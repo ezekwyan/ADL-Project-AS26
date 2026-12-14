@@ -66,7 +66,7 @@ most unfamiliar proteins (right).
 | [PROBLEMS_AND_FURTHER_WORK.md](PROBLEMS_AND_FURTHER_WORK.md) | Problems we ran into, and what to do next |
 | `outputs/ADL_evaluation_outputs_EN_2026-12-08.zip` | Result figures F1-F8 (PDF and PNG) and result tables, with a README |
 | `outputs/ADL_data_figures_2026-12-08.zip` | Data figures D1-D4 (PDF and PNG) and the numbers behind them, with a README |
-| `outputs/figures/` | Data figure D3 and result figures F5 and F8 shown in this README (PNG) |
+| `outputs/figures/` | PNG copies of D3, F5 and F8 shown in this README, and of F1 and F3 (same as in `plots/`) |
 | [`plots/`](plots/) | Final colour versions of F1, F3 and F4 (PNG and PDF), built with `scripts/12_figures_colour.R` |
 
 ## Setup
@@ -144,8 +144,10 @@ python scripts/09_figures.py
 python scripts/10_uncertainty.py
 python scripts/11_data_figures.py
 
-# colour figures (R: ggplot2, dplyr, readr, patchwork, ragg, scales), from the result tables
-Rscript scripts/12_figures_colour.R <tables dir> plots
+# colour figures (R >= 4.1 with ggplot2, dplyr, readr, patchwork, ragg, scales),
+# from the result tables in the evaluation zip
+unzip outputs/ADL_evaluation_outputs_EN_2026-12-08.zip -d outputs/
+Rscript scripts/12_figures_colour.R outputs/ADL_evaluation_outputs_EN_2026-12-08/tables plots
 ```
 
 Steps 5 and 7 take about 15 minutes each on a laptop; step 8 about 1.5 hours for MF and 5-6 for BP.
@@ -187,5 +189,5 @@ with h5py.File("data/raw/prott5_per_protein.h5", "r") as h5:
 - Person 1: data download, GO propagation, the three splits (steps 1-4, DATA.md, Explanation.md)
 - Person 2: models and baselines, ESM-2 embeddings on the cluster, data figures, related work
   (steps 5-7 and 11, MODELS.md, RELATED_WORK.md)
-- Person 3: calibration, conformal prediction, metrics, uncertainty analysis and result figures
-  (steps 8-10, EVALUATION.md)
+- Person 3: calibration, conformal prediction, metrics, uncertainty analysis and result figures,
+  including the colour figures in `plots/` (steps 8-10 and 12, EVALUATION.md)

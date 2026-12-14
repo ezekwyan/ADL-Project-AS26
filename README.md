@@ -108,7 +108,7 @@ It takes about 10 minutes on a laptop and needs MMseqs2 and DIAMOND.
 
 All settings are in `config.yaml`. The file format is described in [DATA.md](DATA.md).
 
-## Models, evaluation and figures (steps 5 to 11)
+## Models, evaluation and figures (steps 5 to 12)
 
 | Step | Script | What it does | Details |
 |---|---|---|---|
@@ -119,6 +119,7 @@ All settings are in `config.yaml`. The file format is described in [DATA.md](DAT
 | 9 | `scripts/09_figures.py` | Result figures F1-F7 | [EVALUATION.md](EVALUATION.md) |
 | 10 | `scripts/10_uncertainty.py` | Aleatoric vs epistemic uncertainty of the ensemble, figure F8 | [EVALUATION.md](EVALUATION.md) |
 | 11 | `scripts/11_data_figures.py` | Data figures D1-D4 (label balance, labels per protein, identity bins, what is new in the time split) | below |
+| 12 | `scripts/12_figures_colour.R` | F1, F3 and F4 in R (PNG and PDF, same style as step 9), for [`plots/`](plots/) | [plots/README.md](plots/README.md) |
 
 Run for Molecular Function (add `--aspect P` for Biological Process):
 
@@ -133,6 +134,7 @@ python scripts/08_calibrate_evaluate.py --boot --models $M
 python scripts/09_figures.py
 python scripts/10_uncertainty.py
 python scripts/11_data_figures.py
+Rscript scripts/12_figures_colour.R results plots      # optional, needs R
 ```
 
 Steps 5 and 7 take about 15 minutes each on a laptop; step 8 about 1.5 hours for MF and 5-6 for BP.

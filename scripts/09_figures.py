@@ -51,26 +51,28 @@ def family_axis(ax, label):
     ax.set_xlim(-0.3, 2.95)
     ax.set_xlabel("test split")
     ax.set_ylabel(label)
-    # the time split is a different regime; the accent says so without a legend
+    S.axis_titles_bold(ax)
+    # the time split is a different regime; the accent says so
     ax.get_xticklabels()[2].set_color(S.ACCENT)
     ax.get_xticklabels()[2].set_fontweight("600")
 
 
 def lines_over_families(ax, mean, raw, value="value", lo=None, hi=None):
-    ends = []
+    """One coloured line per model (mean over seeds), the seeds as small dots behind it."""
+    shown = []
     for model in MODELS:
         if model not in mean.index:
             continue
-        y = mean.loc[model].values
-        ax.plot(XF, y, color=S.INK, lw=1.1, marker="o", mfc="white", mew=0.9, zorder=3)
+        st = S.model_style(model)
         seeds = raw[raw.model == model]
         ax.plot([XF[S.FAMILIES.index(f)] for f in seeds.family], seeds[value],
-                ls="none", marker="o", ms=2.2, color=S.SOFT, alpha=.9, zorder=2)
+                ls="none", marker="o", ms=2.2, color=st["color"], alpha=.45, zorder=2)
         if lo is not None:
-            e = raw[raw.model == model].groupby("family")[[lo, hi]].mean().reindex(S.FAMILIES)
-            ax.vlines(XF, e[lo], e[hi], color=S.INK, lw=0.8, alpha=.5, zorder=1)
-        ends.append((y[-1], S.MODEL_LABEL[model]))
-    return ends
+            e = seeds.groupby("family")[[lo, hi]].mean().reindex(S.FAMILIES)
+            ax.vlines(XF, e[lo], e[hi], color=st["color"], lw=0.8, alpha=.5, zorder=1)
+        ax.plot(XF, mean.loc[model].values, lw=1.4, zorder=3, **st)
+        shown.append(model)
+    return shown
 
 
 # ---------------------------------------------------------------- F1, F2, F3
@@ -78,11 +80,11 @@ def f1_accuracy(met, out):
     d = families(met[(met.bin == "all") & (met.metric == "fmax") & (met.calibrator == "raw")])
     mean, raw = by_family(d)
     fig, ax = plt.subplots(figsize=(3.4, 3.4))
-    S.panel(ax, "F1 · Accuracy falls as the test gets harder")
-    ends = lines_over_families(ax, mean, raw)
+    S.square(ax)
+    shown = lines_over_families(ax, mean, raw)
     family_axis(ax, "Fmax")
     ax.set_ylim(0, 0.72)
-    S.labels_right(ax, XF[-1], ends, dx=0.12)
+    S.model_legend(ax, shown, loc="upper right")
     S.save(fig, out / f"F1_fmax{TAG}.pdf")
 
 
@@ -100,11 +102,11 @@ def f2_calibration(met, out):
     d = families(met[(met.bin == "all") & (met.metric == name) & (met.calibrator == "raw")])
     mean, raw = by_family(d)
     fig, ax = plt.subplots(figsize=(3.4, 3.4))
-    S.panel(ax, "F2 · …and the confidence gets less honest")
-    ends = lines_over_families(ax, mean, raw, lo="ci_low", hi="ci_high")
+    S.square(ax)
+    shown = lines_over_families(ax, mean, raw, lo="ci_low", hi="ci_high")
     family_axis(ax, "ECE (same n, same terms)")
-    ax.set_ylim(0, None)
-    S.labels_right(ax, XF[-1], ends, dx=0.12)
+    ax.set_ylim(0, ax.get_ylim()[1] * 1.55)   # head room for the legend above the lines
+    S.model_legend(ax, shown, loc="upper left", ncol=2, columnspacing=1.0)
     if name != "ece_common":
         ax.text(0, ax.get_ylim()[1] * .98, f"not controlled ({name})", fontsize=7,
                 color=S.ACCENT)
@@ -116,15 +118,15 @@ def f3_direction(met, out):
     d = families(met[(met.bin == "all") & (met.metric == name) & (met.calibrator == "raw")])
     mean, raw = by_family(d)
     fig, ax = plt.subplots(figsize=(3.4, 3.4))
-    S.panel(ax, "F3 · The sign flips under a shift in time")
+    S.square(ax)
     ax.axhline(0, color=S.ACCENT, lw=1.2, zorder=1)
-    ends = lines_over_families(ax, mean, raw)
+    shown = lines_over_families(ax, mean, raw)
     family_axis(ax, "confidence minus hit rate")
-    y = max(abs(np.array(ax.get_ylim()))) * 1.05
+    y = max(abs(np.array(ax.get_ylim()))) * 1.15
     ax.set_ylim(-y, y)
-    S.labels_right(ax, XF[-1], ends, dx=0.12)
-    ax.text(-0.25, y * .92, "overconfident", fontsize=7.5, color=S.ACCENT, va="top")
-    ax.text(-0.25, -y * .995, "underconfident", fontsize=7.5, color=S.ACCENT, va="bottom")
+    ax.text(-0.22, y * .93, "overconfident", fontsize=7.5, color=S.ACCENT, va="top")
+    ax.text(-0.22, -y * .97, "underconfident", fontsize=7.5, color=S.ACCENT, va="bottom")
+    S.model_legend(ax, shown, loc="upper right")
     S.save(fig, out / f"F3_overconfidence{TAG}.pdf")
 
 
@@ -133,31 +135,33 @@ def f4_identity(met, out):
     name = pick(met, "ece_eqn_common", "ece_eqn")      # same terms in every bin, if available
     d = families(met[(met.metric == name) & (met.calibrator == "raw")])
     x = np.arange(4)
-    fig, axes = plt.subplots(1, 3, figsize=(8.6, 3.2), sharey=True)
-    ends = []
+    fig, axes = plt.subplots(1, 3, figsize=(8.6, 3.0), sharey=True)
+    shown = []
     for ax, fam in zip(axes, S.FAMILIES):
         S.square(ax)
+        # the bin the hypothesis is about
+        ax.axvspan(2.6, 3.45, color=S.ACCENT, alpha=.07, lw=0, zorder=0)
         sub = d[d.family == fam]
         for model in MODELS:
             v = sub[sub.model == model].groupby("bin")["value"].mean().reindex(S.BIN_ORDER)
             if v.isna().all():
                 continue
-            ax.plot(x, v.values, color=S.INK, lw=1.0, marker="o", mfc="white", mew=0.8)
-            ax.plot(x[-1], v.values[-1], marker="o", ms=4.2, color=S.ACCENT, zorder=4)
-            if fam == S.FAMILIES[-1]:
-                ends.append((v.values[-1], S.MODEL_LABEL[model]))
+            st = S.model_style(model)
+            ax.plot(x, v.values, lw=1.3, zorder=3, **st)
+            ax.plot(x[-1], v.values[-1], ls="none", marker=st["marker"], ms=st["ms"] + .6,
+                    color=st["color"], zorder=4)
+            if model not in shown:
+                shown.append(model)
         ax.set_xticks(x)
         ax.set_xticklabels([S.BIN_LABEL[b] for b in S.BIN_ORDER], rotation=30, ha="right")
+        ax.get_xticklabels()[-1].set_color(S.ACCENT)
         ax.set_title(S.FAMILY_LABEL[fam], loc="left", fontweight="bold")
-        ax.set_xlim(-0.3, 3.2)
-    S.labels_right(axes[-1], x[-1], ends, dx=0.16, gap=0.07)
+        ax.set_xlim(-0.35, 3.45)
     axes[0].set_ylabel("ECE (same n, same terms)" if name == "ece_eqn_common"
                        else "ECE (same n)")
     axes[1].set_xlabel("identity to the closest training protein")
-    # the claim in the title is the MF main run's; other runs (BP, bin_cov) get a plain title
-    fig.suptitle("F4 · Distance to training matters in the random split, barely under real shift"
-                 if TAG == "" else "F4 · Calibration error by identity to training",
-                 x=0.013, ha="left", fontweight="bold", fontsize=9)
+    S.axis_titles_bold(*axes)
+    S.model_legend(fig, shown, loc="center left", bbox_to_anchor=(0.905, 0.55))
     S.save(fig, out / f"F4_identity_bins{TAG}.pdf")
 
 

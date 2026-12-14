@@ -7,20 +7,36 @@
 #   marker     one shape per model, so the figures also read in greyscale
 # The pink accent marks the time split, the zero line (F3) and the "no hit" bin (F4).
 #
-# Usage: Rscript scripts/12_figures_colour.R <tables dir> plots
-#   <tables dir> = the tables/ folder of outputs/ADL_evaluation_outputs_EN_2026-12-08.zip
-#   Needs R >= 4.1 with ggplot2, dplyr, readr, patchwork, ragg, scales.
+# The Python pipeline (scripts/09_figures.py, style in src/plotstyle.py) draws the same F1 to F4
+# with the same colours, dashes and markers; change both together.
+#
+# Usage
+#   Rscript scripts/12_figures_colour.R [tables dir] [out dir] [aspect] [suffix]
+#   Rscript scripts/12_figures_colour.R results plots              # MF, main run (default)
+#   Rscript scripts/12_figures_colour.R results plots P _cov       # BP, bin_cov run
+# The tables dir holds metrics_<aspect><suffix>.csv: results/ after step 8, or the tables/ folder
+# of outputs/ADL_evaluation_outputs_EN_2026-12-08.zip. Output names carry the same tag as the
+# Python figures: F1_fmax.png for MF, F1_fmax_P.png for BP, F1_fmax_cov.png, F1_fmax_P_cov.png.
+# Needs R >= 4.1 with ggplot2, dplyr, readr, ragg, scales, systemfonts.
 
 suppressPackageStartupMessages({
-  library(ggplot2); library(dplyr); library(readr); library(patchwork)
+  library(ggplot2); library(dplyr); library(readr)
 })
 
 args   <- commandArgs(trailingOnly = TRUE)
-tables <- args[1]
-out    <- args[2]
+arg    <- function(i, default) if (length(args) >= i && nzchar(args[i])) args[i] else default
+tables <- arg(1, "results")
+out    <- arg(2, "plots")
+aspect <- arg(3, "F")
+suffix <- arg(4, "")
+TAG    <- paste0(if (aspect == "F") "" else paste0("_", aspect), suffix)
 dir.create(out, showWarnings = FALSE, recursive = TRUE)
 
-ACCENT <- "#FF0053"; INK <- "#1A1C20"; FONT <- "TeX Gyre Heros"
+ACCENT <- "#FF0053"; INK <- "#1A1C20"
+# Helvetica on a Mac, its free clone elsewhere, else the default sans
+have <- unique(systemfonts::system_fonts()$family)
+FONT <- c("Helvetica Neue", "Helvetica", "TeX Gyre Heros", "Arial", "sans")[
+  c(c("Helvetica Neue", "Helvetica", "TeX Gyre Heros", "Arial") %in% have, TRUE)][1]
 
 models   <- c("freq", "diamond", "logreg", "mlp", "ens5")
 labels   <- c(freq = "frequency", diamond = "DIAMOND", logreg = "log. regression",
@@ -33,7 +49,9 @@ families <- c("random", "identity", "time")
 bins     <- c(">50%", "30-50%", "<30%", "no_hit")
 bin_lab  <- c(">50%", "30\u201350%", "<30%", "no hit")
 
-met <- read_csv(file.path(tables, "metrics_F.csv"), show_col_types = FALSE) |>
+met_file <- file.path(tables, paste0("metrics_", aspect, suffix, ".csv"))
+if (!file.exists(met_file)) stop("missing ", met_file, " - run scripts/08_calibrate_evaluate.py first")
+met <- read_csv(met_file, show_col_types = FALSE) |>
   mutate(family = sub("_.*", "", split)) |>
   filter(family %in% families, calibrator == "raw", model %in% models) |>
   mutate(model = factor(model, levels = models),
@@ -68,7 +86,9 @@ theme_slide <- function(base = 9) {
 
 # the time tick in the accent, as on the original slides
 time_axis <- scale_x_discrete(labels = function(x) x, expand = expansion(add = c(.35, .65)))
-accent_tick <- theme(axis.text.x = element_text(
+# one tick label in the accent: element_text() with a colour per label works, but ggplot2 warns
+tick_text <- function(...) suppressWarnings(element_text(...))
+accent_tick <- theme(axis.text.x = tick_text(
   colour = c(INK, INK, ACCENT), face = c("plain", "plain", "bold")))
 
 over_families <- function(metric_name) {
@@ -103,7 +123,7 @@ f1 <- ggplot() + lines_layer(over_families("fmax")) + scale_models + time_axis +
   scale_y_continuous(limits = c(0, .72), breaks = seq(0, .7, .1), expand = c(0, 0)) +
   labs(x = "test split", y = "Fmax") +
   theme_slide() + accent_tick + legend_inside
-save_both(f1, "F1_fmax", 3.4, 3.4)
+save_both(f1, paste0("F1_fmax", TAG), 3.4, 3.4)
 
 # ---- F3: direction of the error ----------------------------------------------------
 d3 <- over_families("overconf_common")
@@ -120,7 +140,7 @@ f3 <- ggplot() +
            colour = ACCENT, family = FONT, size = 2.75) +
   labs(x = "test split", y = "confidence minus hit rate") +
   theme_slide() + accent_tick + legend_inside
-save_both(f3, "F3_overconfidence", 3.4, 3.4)
+save_both(f3, paste0("F3_overconfidence", TAG), 3.4, 3.4)
 
 # ---- F4: calibration error per identity bin (same n, same terms) ---------------------
 d4 <- met |> filter(metric == "ece_eqn_common", bin %in% bins) |>
@@ -143,9 +163,9 @@ f4 <- ggplot(d4, aes(bin, value, colour = model, group = model)) +
   theme(
     strip.background = element_blank(),
     strip.text       = element_text(face = "bold", hjust = 0, size = 10, colour = INK),
-    axis.text.x      = element_text(angle = 30, hjust = 1,
+    axis.text.x      = tick_text(angle = 30, hjust = 1,
                                     colour = c(INK, INK, INK, ACCENT)),
     panel.spacing    = unit(18, "pt"),
     legend.position  = "right"
   )
-save_both(f4, "F4_identity_bins", 8.6, 3.0)
+save_both(f4, paste0("F4_identity_bins", TAG), 8.6, 3.0)

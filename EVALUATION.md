@@ -344,8 +344,10 @@ A review of the first version found five faults. The table numbers above are aft
 ## Figures
 
 `scripts/09_figures.py` writes PDFs to `results/figures/`; `src/plotstyle.py` holds the style, so the
-report and the slides cannot drift apart. Square panels, no grid, no legend (series are named beside
-their own line), one accent colour for the thing a figure is about. The figures pick the controlled
+report and the slides cannot drift apart. Square panels, no grid, one accent colour for the thing a
+figure is about. F1 to F4 give each model a colour (ggplot2's default hue palette), a marker and a
+legend; the two baselines (frequency, DIAMOND) are dashed. `scripts/12_figures_colour.R` draws the
+same F1, F3 and F4 in R, for `plots/`. The figures pick the controlled
 metric when the table has it and print a warning on the panel when they had to fall back.
 
 | | Shows | Hypothesis |
@@ -364,8 +366,9 @@ over them would describe nothing. F7: abstaining on the model's own confidence l
 kept proteins most; the identity to the training set and the ensemble disagreement do much less.
 
 The same figures exist for BP (`_P`) and for the `bin_cov` runs (`_cov`, `_P_cov`), and F8 for
-`ens5-esm2`. The titles of F4 and F7 state the MF result; in the other runs they are descriptive,
-because the BP result differs (see above). F1 to F7 show the ProtT5 models.
+`ens5-esm2`. F1 to F4 carry no title (the slides give it); the title of F7 states the MF result, in
+the other runs it is descriptive, because the BP result differs (see above). F1 to F7 show the
+ProtT5 models.
 
 ## Known limits
 

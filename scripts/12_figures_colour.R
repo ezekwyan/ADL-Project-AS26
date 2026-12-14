@@ -59,7 +59,6 @@ met <- read_csv(met_file, show_col_types = FALSE) |>
 
 scale_models <- list(
   scale_colour_manual(values = colours, labels = labels, name = NULL),
-  scale_fill_manual(values = colours, labels = labels, name = NULL),
   scale_shape_manual(values = shapes, labels = labels, name = NULL),
   scale_linetype_manual(values = ltypes, labels = labels, name = NULL)
 )
@@ -157,6 +156,7 @@ f4 <- ggplot(d4, aes(bin, value, colour = model, group = model)) +
              show.legend = FALSE) +
   facet_wrap(~family, nrow = 1) +
   scale_models +
+  scale_fill_manual(values = colours, labels = labels, name = NULL) +   # only F4 fills by model
   scale_x_discrete(expand = expansion(add = c(.35, .45))) +
   labs(x = "identity to the closest training protein", y = "ECE (same n, same terms)") +
   theme_slide() +
